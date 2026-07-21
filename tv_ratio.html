@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Aspect Ratio Demo - Cine vs TV</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#111;
+    color:white;
+    font-family:Inter,Helvetica,Arial,sans-serif;
+    display:flex;
+    justify-content:center;
+    padding:40px;
+}
+
+.wrapper{
+    width:min(1100px,95vw);
+}
+
+h1{
+    font-weight:300;
+    margin-bottom:10px;
+}
+
+p{
+    color:#aaa;
+    margin-bottom:25px;
+    line-height:1.5;
+}
+
+.controls{
+    display:flex;
+    gap:20px;
+    align-items:center;
+    margin-bottom:20px;
+    flex-wrap:wrap;
+}
+
+button{
+    background:black;
+    color:white;
+    border:1px solid #555;
+    padding:10px 20px;
+    cursor:pointer;
+    transition:.2s;
+}
+
+button.active{
+    background:white;
+    color:black;
+}
+
+input[type=range]{
+    width:220px;
+}
+
+.viewer{
+    display:flex;
+    gap:40px;
+    align-items:flex-start;
+    flex-wrap:wrap;
+}
+
+#film{
+    width:700px;
+    max-width:95vw;
+    aspect-ratio:2.39;
+    border:2px solid white;
+    position:relative;
+    overflow:hidden;
+    background:#000;
+    user-select:none;
+    cursor:grab;
+}
+
+#film:active{
+    cursor:grabbing;
+}
+
+#bg{
+    position:absolute;
+    inset:0;
+    transform-origin:center;
+}
+
+#crop{
+    position:absolute;
+    border:3px solid white;
+    background:rgba(255,255,255,.08);
+    box-shadow:
+    0 0 0 9999px rgba(0,0,0,.55);
+    pointer-events:none;
+}
+
+.info{
+    width:280px;
+}
+
+.info h2{
+    font-weight:400;
+    margin-bottom:10px;
+}
+
+small{
+    color:#888;
+}
+
+svg{
+    width:100%;
+    height:100%;
+}
+</style>
+
+</head>
+<body>
+
+<div class="wrapper">
+
+<h1>Del negativo al formato final</h1>
+
+<p>
+Imagina que toda la imagen corresponde al negativo de cine. El rectángulo blanco representa
+el área visible que terminará viendo el espectador según el formato elegido.
+Puedes mover el fondo y cambiar el zoom para decidir qué parte del cuadro conservar.
+</p>
+
+<div class="controls">
+
+<button id="btn43">4:3</button>
+<button id="btn169" class="active">16:9</button>
+
+<label>
+Zoom
+<input id="zoom" type="range" min="1" max="2.4" value="1" step=".01">
+</label>
+
+</div>
+
+<div class="viewer">
+
+<div id="film">
+
+<div id="bg">
+
+<!-- Placeholder estilo cine -->
+<svg viewBox="0 0 1600 670" preserveAspectRatio="xMidYMid slice">
+
+<defs>
+
+<linearGradient id="g" x1="0" x2="1">
+
+<stop offset="0%" stop-color="#111"/>
+<stop offset="50%" stop-color="#444"/>
+<stop offset="100%" stop-color="#111"/>
+
+</linearGradient>
+
+<filter id="noise">
+<feTurbulence
+type="fractalNoise"
+baseFrequency=".9"
+numOctaves="2"
+stitchTiles="stitch"/>
+<feColorMatrix values="
+1 0 0 0 0
+0 1 0 0 0
+0 0 1 0 0
+0 0 0 .07 0"/>
+</filter>
+
+</defs>
+
+<rect width="100%" height="100%" fill="url(#g)"/>
+
+<g opacity=".35">
+
+<circle cx="200" cy="180" r="80" fill="none" stroke="#999" stroke-width="3"/>
+<circle cx="1400" cy="460" r="100" fill="none" stroke="#999" stroke-width="3"/>
+
+<path d="M150 520
+C450 330
+850 580
+1400 220"
+stroke="#ddd"
+stroke-width="5"
+fill="none"/>
+
+<path d="M80 100
+L1550 100"
+stroke="#666"
+stroke-width="2"/>
+
+<path d="M80 570
+L1550 570"
+stroke="#666"
+stroke-width="2"/>
+
+<text
+x="800"
+y="335"
+fill="white"
+font-size="74"
+font-family="Helvetica"
+text-anchor="middle"
+letter-spacing="14">
+
+FILM FRAME
+
+</text>
+
+<text
+x="800"
+y="395"
+fill="#aaa"
+font-size="24"
+font-family="Helvetica"
+text-anchor="middle">
+
+Move the frame • Change aspect ratio • Recompose
+
+</text>
+
+</g>
+
+<rect width="100%" height="100%" filter="url(#noise)"/>
+
+</svg>
+
+</div>
+
+<div id="crop"></div>
+
+</div>
+
+<div class="info">
+
+<h2>Formato</h2>
+
+<p id="label">
+16:9 (Televisión HD)
+</p>
+
+<br>
+
+<small>
+
+Arrastra el fondo para cambiar la composición.
+El rectángulo representa la imagen que finalmente verá el espectador.
+
+</small>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const crop=document.getElementById("crop");
+const film=document.getElementById("film");
+const bg=document.getElementById("bg");
+
+let aspect=16/9;
+
+function updateCrop(){
+
+const w=film.clientWidth;
+const h=film.clientHeight;
+
+let cw=w*0.75;
+let ch=cw/aspect;
+
+if(ch>h*0.9){
+
+ch=h*0.9;
+cw=ch*aspect;
+
+}
+
+crop.style.width=cw+"px";
+crop.style.height=ch+"px";
+
+crop.style.left=((w-cw)/2)+"px";
+crop.style.top=((h-ch)/2)+"px";
+
+}
+
+function activate(btn){
+
+document.querySelectorAll("button")
+.forEach(b=>b.classList.remove("active"));
+
+btn.classList.add("active");
+
+}
+
+document.getElementById("btn43").onclick=()=>{
+
+aspect=4/3;
+activate(btn43);
+label.innerHTML="4:3 (Televisión clásica)";
+updateCrop();
+
+};
+
+document.getElementById("btn169").onclick=()=>{
+
+aspect=16/9;
+activate(btn169);
+label.innerHTML="16:9 (Televisión HD)";
+updateCrop();
+
+};
+
+let scale=1;
+
+zoom.oninput=e=>{
+
+scale=e.target.value;
+render();
+
+}
+
+let x=0;
+let y=0;
+
+let dragging=false;
+
+film.onpointerdown=e=>{
+
+dragging=true;
+film.setPointerCapture(e.pointerId);
+
+startX=e.clientX;
+startY=e.clientY;
+
+};
+
+let startX,startY;
+
+film.onpointermove=e=>{
+
+if(!dragging) return;
+
+x+=e.clientX-startX;
+y+=e.clientY-startY;
+
+startX=e.clientX;
+startY=e.clientY;
+
+render();
+
+};
+
+film.onpointerup=()=>dragging=false;
+
+function render(){
+
+bg.style.transform=
+`translate(${x}px,${y}px) scale(${scale})`;
+
+}
+
+window.onresize=updateCrop;
+
+updateCrop();
+render();
+
+</script>
+
+</body>
+</html>
